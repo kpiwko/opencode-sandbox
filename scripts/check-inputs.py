@@ -97,6 +97,9 @@ check(
 
 check("ARG PYTEST_VERSION=" in CONTAINERFILE, "pytest version must be pinned")
 check('installed="$(/usr/local/bin/pytest --version)"' in CONTAINERFILE, "Containerfile must verify /usr/local/bin/pytest version at build time")
+check("python3.12 -m venv /usr/local/lib/pytest-venv" in CONTAINERFILE, "pytest must be installed in a venv")
+check("/usr/local/lib/pytest-venv/bin/pip install --no-cache-dir" in CONTAINERFILE, "pytest venv pip install missing")
+check("a+rX /usr/local/lib/pytest-venv" in CONTAINERFILE, "pytest venv must be world-readable")
 check("--no-cache-dir" in CONTAINERFILE, "pip installs must use --no-cache-dir")
 check("dnf clean all" in CONTAINERFILE, "dnf caches must be cleaned")
 check("command -v pytest" in WORKFLOW, "CI must smoke-test pytest location")
@@ -116,6 +119,9 @@ check("podman manifest push --all" in WORKFLOW, "CI must publish one multi-arch 
 check("--digestfile" in WORKFLOW, "CI must surface the digest to pin")
 check("packages: write" in WORKFLOW, "CI needs packages: write to push")
 check("setup-qemu" not in WORKFLOW, "no emulation: both architectures build natively")
+check("pull_request:" in WORKFLOW, "CI must build on pull_request")
+check("github.event_name != 'pull_request'" in WORKFLOW, "CI must gate publishing on pull_request")
+check("--system" in CONTAINERFILE, "useradd/groupadd must use --system for uid 998")
 
 if failures:
     for failure in failures:
