@@ -95,6 +95,21 @@ check(
     f"workflow OPENCODE_VERSION ({_workflow_env('OPENCODE_VERSION')}) must match the image ({container_version})",
 )
 
+check("ARG PYTEST_VERSION=" in CONTAINERFILE, "pytest version must be pinned")
+check('installed="$(/usr/local/bin/pytest --version)"' in CONTAINERFILE, "Containerfile must verify /usr/local/bin/pytest version at build time")
+check("--no-cache-dir" in CONTAINERFILE, "pip installs must use --no-cache-dir")
+check("dnf clean all" in CONTAINERFILE, "dnf caches must be cleaned")
+check("command -v pytest" in WORKFLOW, "CI must smoke-test pytest location")
+check("pytest --version" in WORKFLOW, "CI must smoke-test pytest version")
+check("10001" in WORKFLOW, "CI must test pytest as arbitrary uid 10001")
+
+pytest_version = _arg("PYTEST_VERSION")
+check(pytest_version is not None, "Containerfile must declare PYTEST_VERSION")
+check(
+    pytest_version == _workflow_env("PYTEST_VERSION"),
+    f"workflow PYTEST_VERSION ({_workflow_env('PYTEST_VERSION')}) must match the image ({pytest_version})",
+)
+
 check("ubuntu-24.04-arm" in WORKFLOW, "CI must build arm64 natively")
 check("redhat-actions/buildah-build" in WORKFLOW, "CI must build with buildah")
 check("podman manifest push --all" in WORKFLOW, "CI must publish one multi-arch manifest")

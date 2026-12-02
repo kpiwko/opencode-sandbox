@@ -32,6 +32,7 @@ built natively.
 | Plugin stage | `ubi9/nodejs-24` digest | `npm install` for the plugin, at a pinned interpreter |
 | OpenCode | version + per-arch SHA-256 | Downloaded from the release tarball; the checksum is what proves the artifact |
 | OTEL plugin | version | Baked in, because the sandbox policy denies `registry.npmjs.org` |
+| pytest | version (`PYTEST_VERSION`) | Installed under `/usr` (`/usr/local/bin/pytest`) so it works with `/usr` read-only and as arbitrary uid |
 
 Two constraints shape the build:
 
@@ -53,6 +54,7 @@ them is a breaking change for that stage:
 | --- | --- |
 | `/usr/local/bin/opencode` | Binary, used as the egress policy's `binaries[].path` |
 | `/usr/local/share/opencode/plugins/opencode-plugin-otel` | Plugin directory loaded by `plugins` |
+| `/usr/local/bin/pytest` | Pytest binary (under `/usr`, world-readable for arbitrary uid) |
 | `/sandbox` | Home and workdir; the image declares `USER sandbox` (uid 998) |
 | No `ENTRYPOINT` | OpenShell passes the main process as arguments; an inherited entrypoint would turn `sleep infinity` into a script path |
 
@@ -86,7 +88,7 @@ login does not carry.
 
 `scripts/check-inputs.py` asserts the invariants that are cheap to get wrong and
 expensive to debug at runtime: digests pinned, checksums per architecture, plugin
-path, cleared entrypoint, an unconditional version check, native CI, and that the
+path, cleared entrypoint, an unconditional version check, pytest pinned and verified, native CI, and that the
 OpenCode version in the Dockerfile matches the one the workflow tags. CI runs it
 before building, and the build job smoke-tests the resulting image
-(`opencode --version`, uid 998, plugin file).
+(`opencode --version`, uid 998, plugin file, `pytest --version` and offline arbitrary-uid run).
