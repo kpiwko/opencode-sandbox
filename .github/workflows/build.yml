@@ -27,6 +27,7 @@ concurrency:
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/opencode-sandbox
   OPENCODE_VERSION: 2.4.1
+  PYTEST_VERSION: 9.2.0
 
 jobs:
   build:
@@ -88,6 +89,12 @@ jobs:
           test "$(podman run --rm "${image_ref}" id -un)" = "sandbox"
           podman run --rm "${image_ref}" \
             test -f /usr/local/share/opencode/plugins/opencode-plugin-otel/dist/index.js
+
+          # pytest must be under /usr (read-only-allowed) and work offline as arbitrary uid
+          test "$(podman run --rm "${image_ref}" sh -c 'command -v pytest')" = "/usr/local/bin/pytest"
+          podman run --rm "${image_ref}" pytest --version | grep -F "${PYTEST_VERSION}"
+          printf 'def test_ok():\n    assert True\n' | podman run --rm -i "${image_ref}" sh -c 'cat > /tmp/test_smoke.py && pytest -q /tmp/test_smoke.py'
+          printf 'def test_ok():\n    assert True\n' | podman run --rm --user 10001:10001 --network=none --read-only --tmpfs /tmp --tmpfs /sandbox -i "${image_ref}" sh -c 'cat > /tmp/test_smoke.py && pytest -q /tmp/test_smoke.py'
 
       - name: Push per-architecture image to GHCR
         uses: redhat-actions/push-to-registry@v3

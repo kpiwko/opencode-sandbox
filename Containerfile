@@ -36,6 +36,7 @@ ARG TARGETARCH
 ARG OPENCODE_VERSION=2.4.1
 ARG OPENCODE_SHA256_AMD64=9dbef68f231a311b56441c73c7bec01f6d87ebe44523ad14a7ba4716ff5c2031
 ARG OPENCODE_SHA256_ARM64=9eb4567ff0fab90b6dac106f786652a0ec15d65e25ffbcbb106e5ed1cee4f4e2
+ARG PYTEST_VERSION=9.2.0
 
 # OpenCode comes from the release tarball rather than the upstream installer, so
 # we can pin a checksum per architecture and never execute a foreign-arch binary
@@ -44,10 +45,27 @@ ARG OPENCODE_SHA256_ARM64=9eb4567ff0fab90b6dac106f786652a0ec15d65e25ffbcbb106e5e
 
 USER 0
 
-# No package installs: ubi9/ubi already ships curl, tar, gzip, sha256sum, bash and
-# useradd/groupadd. Its dnf repositories are subscription-gated, so installing
-# anything would make the build depend on entitlements. `git` is the only thing
-# missing, and this stage deliberately carries no repositories.
+# Python / pytest live under /usr so they remain available when the sandbox
+# policy mounts /usr read-only and runs as an arbitrary uid. Only the public
+# UBI repos (ubi-9-baseos-rpms / ubi-9-appstream-rpms) are used, so the build
+# works without RHEL entitlements on unsubscribed runners.
+
+RUN set -eu; \
+    dnf install -y --disablerepo='rhel-*' --setopt=install_weak_deps=False python3.12 python3.12-pip; \
+    dnf clean all; rm -rf /var/cache/dnf /var/cache/yum
+
+RUN set -eu; \
+    pip3.12 install --no-cache-dir "pytest==${PYTEST_VERSION}"; \
+    chmod -R a+rX /usr/local/lib/python3.12 2>/dev/null || true; \
+    chmod -R a+rX /usr/local/lib64/python3.12 2>/dev/null || true; \
+    chmod -R a+rX /usr/lib/python3.12 2>/dev/null || true; \
+    chmod a+rx /usr/local/bin/pytest* 2>/dev/null || true; \
+    chmod a+rx /usr/bin/pytest* 2>/dev/null || true; \
+    installed="$(/usr/local/bin/pytest --version)"; \
+    case "$installed" in \
+        *"pytest ${PYTEST_VERSION}"*|*"pytest-${PYTEST_VERSION}"*|*" ${PYTEST_VERSION}"*) : ;; \
+        *) echo "unexpected pytest version: $installed (expected ${PYTEST_VERSION})" >&2; exit 1 ;; \
+    esac
 
 # Unprivileged default identity for native runs. OpenShell runs the workload as
 # its own uid, so only the home path is a contract.
