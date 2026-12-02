@@ -15,6 +15,10 @@ on:
     tags: ["v*"]
     paths-ignore:
       - "**.md"
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
 
 permissions:
   contents: read
@@ -22,7 +26,7 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/opencode-sandbox
@@ -97,6 +101,7 @@ jobs:
           printf 'def test_ok():\n    assert True\n' | podman run --rm --user 10001:10001 --network=none --read-only --tmpfs /tmp --tmpfs /sandbox -i "${image_ref}" sh -c 'cat > /tmp/test_smoke.py && pytest -q /tmp/test_smoke.py'
 
       - name: Push per-architecture image to GHCR
+        if: github.event_name != 'pull_request'
         uses: redhat-actions/push-to-registry@v3
         with:
           image: opencode-sandbox
@@ -107,6 +112,7 @@ jobs:
 
   manifest:
     name: publish multi-arch manifest
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-24.04
     permissions:

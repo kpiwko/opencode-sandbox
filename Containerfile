@@ -51,16 +51,14 @@ USER 0
 # works without RHEL entitlements on unsubscribed runners.
 
 RUN set -eu; \
-    dnf install -y --disablerepo='rhel-*' --setopt=install_weak_deps=False python3.12 python3.12-pip; \
+    dnf install -y --disablerepo='rhel-*' --setopt=install_weak_deps=False python3.12; \
     dnf clean all; rm -rf /var/cache/dnf /var/cache/yum
 
 RUN set -eu; \
-    pip3.12 install --no-cache-dir "pytest==${PYTEST_VERSION}"; \
-    chmod -R a+rX /usr/local/lib/python3.12 2>/dev/null || true; \
-    chmod -R a+rX /usr/local/lib64/python3.12 2>/dev/null || true; \
-    chmod -R a+rX /usr/lib/python3.12 2>/dev/null || true; \
-    chmod a+rx /usr/local/bin/pytest* 2>/dev/null || true; \
-    chmod a+rx /usr/bin/pytest* 2>/dev/null || true; \
+    python3.12 -m venv /usr/local/lib/pytest-venv; \
+    /usr/local/lib/pytest-venv/bin/pip install --no-cache-dir "pytest==${PYTEST_VERSION}"; \
+    ln -sf /usr/local/lib/pytest-venv/bin/pytest /usr/local/bin/pytest; \
+    chmod -R a+rX /usr/local/lib/pytest-venv; \
     installed="$(/usr/local/bin/pytest --version)"; \
     case "$installed" in \
         *"pytest ${PYTEST_VERSION}"*|*"pytest-${PYTEST_VERSION}"*|*" ${PYTEST_VERSION}"*) : ;; \
@@ -70,8 +68,8 @@ RUN set -eu; \
 # Unprivileged default identity for native runs. OpenShell runs the workload as
 # its own uid, so only the home path is a contract.
 RUN set -eu; \
-    groupadd --gid 998 sandbox; \
-    useradd --uid 998 --gid 998 --home-dir /sandbox --shell /bin/bash --no-create-home sandbox; \
+    groupadd --system --gid 998 sandbox; \
+    useradd --system --uid 998 --gid 998 --home-dir /sandbox --shell /bin/bash --no-create-home sandbox; \
     install -d -o 998 -g 998 -m 0755 /sandbox
 
 RUN set -eu; \

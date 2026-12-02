@@ -62,7 +62,7 @@ them is a breaking change for that stage:
 
 ## Build and publish
 
-CI publishes on every push to `main`, on a `v*` tag, and on manual dispatch:
+Pull requests build and smoke-test both architectures natively without publishing. CI publishes only on push to `main`, on a `v*` tag, and on manual dispatch:
 
 ```sh
 gh workflow run build.yml --repo kpiwko/opencode-sandbox
