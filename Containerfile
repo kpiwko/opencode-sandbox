@@ -33,10 +33,16 @@ RUN set -eu; \
 FROM registry.access.redhat.com/ubi9/ubi@sha256:6636b79fba9e5044360366f189333c30b5ce528efd92c40c68b074592b971fcd
 
 ARG TARGETARCH
-ARG OPENCODE_VERSION=2.4.1
-ARG OPENCODE_SHA256_AMD64=9dbef68f231a311b56441c73c7bec01f6d87ebe44523ad14a7ba4716ff5c2031
-ARG OPENCODE_SHA256_ARM64=9eb4567ff0fab90b6dac106f786652a0ec15d65e25ffbcbb106e5ed1cee4f4e2
+ARG OPENCODE_VERSION=2.5.1
+ARG OPENCODE_SHA256_AMD64=1619d2272a1431b2fe3404a630d916b358979af24de908b1edf01048f849e308
+ARG OPENCODE_SHA256_ARM64=c9d41425539eb25d55270ef97ab8ea24275f533d34d2eb08ce7101fb41207b14
 ARG PYTEST_VERSION=9.2.0
+ARG GH_VERSION=2.107.0
+ARG GLAB_VERSION=1.138.0
+ARG GH_SHA256_AMD64=3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270
+ARG GH_SHA256_ARM64=2aa49071b5cc4665ae6f3af7d513f874fa9a648daf0aa4107f0630444ffbca1f
+ARG GLAB_SHA256_AMD64=e05114f037d4d93a80003c410473c271421808c2939163d490fc30d4107d9971
+ARG GLAB_SHA256_ARM64=568c4b073c3d5c3740e03652e54fdd879424108571c5d4b91313ad1ca2143f93
 
 # OpenCode comes from the release tarball rather than the upstream installer, so
 # we can pin a checksum per architecture and never execute a foreign-arch binary
@@ -51,7 +57,7 @@ USER 0
 # works without RHEL entitlements on unsubscribed runners.
 
 RUN set -eu; \
-    dnf install -y --disablerepo='rhel-*' --setopt=install_weak_deps=False python3.12; \
+    dnf install -y --disablerepo='rhel-*' --setopt=install_weak_deps=False python3.12 zsh git; \
     dnf clean all; rm -rf /var/cache/dnf /var/cache/yum
 
 RUN set -eu; \
@@ -69,8 +75,11 @@ RUN set -eu; \
 # its own uid, so only the home path is a contract.
 RUN set -eu; \
     groupadd --system --gid 998 sandbox; \
-    useradd --system --uid 998 --gid 998 --home-dir /sandbox --shell /bin/bash --no-create-home sandbox; \
-    install -d -o 998 -g 998 -m 0755 /sandbox
+    useradd --system --uid 998 --gid 998 --home-dir /sandbox --shell /bin/zsh --no-create-home sandbox; \
+    install -d -o 998 -g 998 -m 0755 /sandbox; \
+    groupadd --system --gid 10001 openshell; \
+    useradd --system --uid 10001 --gid 10001 --home-dir /sandbox --shell /bin/zsh --no-create-home openshell; \
+    chmod 0777 /sandbox
 
 RUN set -eu; \
     case "${TARGETARCH:-$(uname -m)}" in \
@@ -93,6 +102,23 @@ RUN set -eu; \
 # Read-only under /usr, which the filesystem policy allows. opencode.json points
 # its `plugins` entry at this directory; a directory is loaded in place, unlike a
 # package name, which triggers an npm install.
+RUN set -eu; \
+    case "${TARGETARCH:-$(uname -m)}" in amd64|x86_64) gh_arch=amd64; gh_sum="$GH_SHA256_AMD64"; glab_arch=amd64; glab_sum="$GLAB_SHA256_AMD64" ;; arm64|aarch64) gh_arch=arm64; gh_sum="$GH_SHA256_ARM64"; glab_arch=arm64; glab_sum="$GLAB_SHA256_ARM64" ;; *) echo "unsupported arch" >&2; exit 1 ;; esac; \
+    curl -fsSL "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_${gh_arch}.tar.gz" -o /tmp/gh.tar.gz; \
+    echo "${gh_sum}  /tmp/gh.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/gh.tar.gz -C /tmp; \
+    install -m 0755 "/tmp/gh_${GH_VERSION}_linux_${gh_arch}/bin/gh" /usr/local/bin/gh; \
+    chmod a+rX /usr/local/bin/gh; \
+    rm -rf "/tmp/gh_${GH_VERSION}_linux_${gh_arch}" /tmp/gh.tar.gz; \
+    /usr/local/bin/gh --version; \
+    curl -fsSL "https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/packages/generic/glab/${GLAB_VERSION}/glab_${GLAB_VERSION}_linux_${glab_arch}.tar.gz" -o /tmp/glab.tar.gz; \
+    echo "${glab_sum}  /tmp/glab.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/glab.tar.gz -C /tmp; \
+    install -m 0755 /tmp/bin/glab /usr/local/bin/glab; \
+    chmod a+rX /usr/local/bin/glab; \
+    rm -rf /tmp/bin /tmp/glab.tar.gz; rm -f /tmp/CHANGELOG.md /tmp/LICENSE /tmp/README.md; \
+    /usr/local/bin/glab --version
+
 COPY --from=plugin /out/otel /usr/local/share/opencode/plugins/opencode-plugin-otel
 
 USER sandbox

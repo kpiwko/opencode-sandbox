@@ -30,7 +30,9 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/opencode-sandbox
-  OPENCODE_VERSION: 2.4.1
+  OPENCODE_VERSION: 2.5.1
+  GH_VERSION: 2.107.0
+  GLAB_VERSION: 1.138.0
   PYTEST_VERSION: 9.2.0
 
 jobs:
@@ -91,6 +93,12 @@ jobs:
           podman run --rm "${image_ref}" opencode --version | grep -F "v${OPENCODE_VERSION}"
           test "$(podman run --rm "${image_ref}" id -u)" = "998"
           test "$(podman run --rm "${image_ref}" id -un)" = "sandbox"
+          podman run --rm "${image_ref}" zsh --version
+          podman run --rm "${image_ref}" git --version
+          podman run --rm "${image_ref}" gh --version
+          podman run --rm "${image_ref}" glab --version
+          test "$(podman run --rm --user 10001:10001 "${image_ref}" id -un)" = "openshell"
+          podman run --rm --user 10001:10001 "${image_ref}" opencode --version | grep -F "v${OPENCODE_VERSION}"
           podman run --rm "${image_ref}" \
             test -f /usr/local/share/opencode/plugins/opencode-plugin-otel/dist/index.js
 

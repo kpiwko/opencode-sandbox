@@ -30,9 +30,13 @@ built natively.
 | --- | --- | --- |
 | Runtime base | `ubi9/ubi` digest | A floating tag would move the workload under a policy that pins binary paths |
 | Plugin stage | `ubi9/nodejs-24` digest | `npm install` for the plugin, at a pinned interpreter |
-| OpenCode | version + per-arch SHA-256 | Downloaded from the release tarball; the checksum is what proves the artifact |
+| OpenCode | version + per-arch SHA-256 (`OPENCODE_VERSION` 2.5.1) | Downloaded from the release tarball; the checksum is what proves the artifact |
 | OTEL plugin | version | Baked in, because the sandbox policy denies `registry.npmjs.org` |
 | pytest | version (`PYTEST_VERSION`) | Installed under `/usr` (`/usr/local/bin/pytest`) so it works with `/usr` read-only and as arbitrary uid |
+| `gh` | version + per-arch SHA-256 (`GH_VERSION` 2.107.0) | GitHub CLI under `/usr/local/bin/gh` |
+| `glab` | version + per-arch SHA-256 (`GLAB_VERSION` 1.138.0) | GitLab CLI under `/usr/local/bin/glab` |
+| `zsh` / `git` | distro package | From UBI9 public repos via `dnf install` |
+| `openshell` UID 10001 | passwd entry | Ensures `id -un` resolves cleanly when OpenShell runs as UID 10001 |
 
 Two constraints shape the build:
 
@@ -56,6 +60,8 @@ them is a breaking change for that stage:
 | `/usr/local/share/opencode/plugins/opencode-plugin-otel` | Plugin directory loaded by `plugins` |
 | `/usr/local/bin/pytest` | Pytest binary (under `/usr`, world-readable for arbitrary uid) |
 | `/sandbox` | Home and workdir; the image declares `USER sandbox` (uid 998) |
+| `/usr/local/bin/gh` | GitHub CLI |
+| `/usr/local/bin/glab` | GitLab CLI |
 | No `ENTRYPOINT` | OpenShell passes the main process as arguments; an inherited entrypoint would turn `sleep infinity` into a script path |
 
 `/usr` is read-only in the sandbox policy; nothing here is written at runtime.

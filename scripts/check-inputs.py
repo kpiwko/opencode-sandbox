@@ -106,6 +106,14 @@ check("command -v pytest" in WORKFLOW, "CI must smoke-test pytest location")
 check("pytest --version" in WORKFLOW, "CI must smoke-test pytest version")
 check("10001" in WORKFLOW, "CI must test pytest as arbitrary uid 10001")
 
+gh_version = _arg("GH_VERSION")
+check(gh_version is not None, "Containerfile must declare GH_VERSION")
+check(gh_version == _workflow_env("GH_VERSION"), f"workflow GH_VERSION ({_workflow_env('GH_VERSION')}) must match image ({gh_version})")
+
+glab_version = _arg("GLAB_VERSION")
+check(glab_version is not None, "Containerfile must declare GLAB_VERSION")
+check(glab_version == _workflow_env("GLAB_VERSION"), f"workflow GLAB_VERSION ({_workflow_env('GLAB_VERSION')}) must match image ({glab_version})")
+
 pytest_version = _arg("PYTEST_VERSION")
 check(pytest_version is not None, "Containerfile must declare PYTEST_VERSION")
 check(
@@ -122,6 +130,18 @@ check("setup-qemu" not in WORKFLOW, "no emulation: both architectures build nati
 check("pull_request:" in WORKFLOW, "CI must build on pull_request")
 check("github.event_name != 'pull_request'" in WORKFLOW, "CI must gate publishing on pull_request")
 check("--system" in CONTAINERFILE, "useradd/groupadd must use --system for uid 998")
+check("zsh" in CONTAINERFILE, "image must install zsh")
+check(" git" in CONTAINERFILE or " git;" in CONTAINERFILE, "image must install git")
+check("GH_VERSION" in CONTAINERFILE, "gh version must be pinned")
+check("GLAB_VERSION" in CONTAINERFILE, "glab version must be pinned")
+check("GH_SHA256_AMD64" in CONTAINERFILE, "gh amd64 checksum missing")
+check("GH_SHA256_ARM64" in CONTAINERFILE, "gh arm64 checksum missing")
+check("GLAB_SHA256_AMD64" in CONTAINERFILE, "glab amd64 checksum missing")
+check("GLAB_SHA256_ARM64" in CONTAINERFILE, "glab arm64 checksum missing")
+check("/usr/local/bin/gh --version" in CONTAINERFILE, "gh version must be verified in Containerfile")
+check("/usr/local/bin/glab --version" in CONTAINERFILE, "glab version must be verified in Containerfile")
+check("10001" in CONTAINERFILE, "image must declare uid 10001 for OpenShell")
+check("/bin/zsh" in CONTAINERFILE, "sandbox shell must be /bin/zsh")
 
 if failures:
     for failure in failures:
