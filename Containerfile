@@ -56,9 +56,34 @@ USER 0
 # UBI repos (ubi-9-baseos-rpms / ubi-9-appstream-rpms) are used, so the build
 # works without RHEL entitlements on unsubscribed runners.
 
+ARG DELTA_VERSION=0.23.0
+ARG DELTA_SHA256_AMD64=1472cad04c27ef25e986a04bdec77f8eb0c2ba3b1a8c9c0a5ac5440e2a10c17a
+ARG DELTA_SHA256_ARM64=372f3247b8a53201f254a914afebf168e56428d2bb4a2066c6cdf917c6a2ba21
 RUN set -eu; \
-    dnf install -y --disablerepo='rhel-*' --setopt=install_weak_deps=False python3.12 zsh git; \
+    dnf install -y --disablerepo='rhel-*' --setopt=install_weak_deps=False python3.12 zsh git tig; \
     dnf clean all; rm -rf /var/cache/dnf /var/cache/yum
+
+RUN set -eu; \
+    case "${TARGETARCH:-$(uname -m)}" in amd64|x86_64) delta_arch=x86_64; delta_suffix=unknown-linux-musl; delta_sum="$DELTA_SHA256_AMD64" ;; arm64|aarch64) delta_arch=aarch64; delta_suffix=unknown-linux-gnu; delta_sum="$DELTA_SHA256_ARM64" ;; *) echo "unsupported arch" >&2; exit 1 ;; esac; \
+    curl -fsSL "https://github.com/dandavison/delta/releases/download/${DELTA_VERSION}/delta-${DELTA_VERSION}-${delta_arch}-${delta_suffix}.tar.gz" -o /tmp/delta.tar.gz; \
+    echo "${delta_sum}  /tmp/delta.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/delta.tar.gz -C /tmp; \
+    install -m 0755 "/tmp/delta-${DELTA_VERSION}-${delta_arch}-${delta_suffix}/delta" /usr/local/bin/delta; \
+    chmod a+rX /usr/local/bin/delta; \
+    rm -rf "/tmp/delta-${DELTA_VERSION}-${delta_arch}-${delta_suffix}" /tmp/delta.tar.gz; \
+    /usr/local/bin/delta --version
+
+RUN set -eu; \
+    cat > /etc/gitconfig <<'EOF'
+[core]
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+	light = true
+EOF
+    chmod a+r /etc/gitconfig
 
 RUN set -eu; \
     python3.12 -m venv /usr/local/lib/pytest-venv; \
