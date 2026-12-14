@@ -60,7 +60,8 @@ ARG DELTA_VERSION=0.23.0
 ARG DELTA_SHA256_AMD64=1472cad04c27ef25e986a04bdec77f8eb0c2ba3b1a8c9c0a5ac5440e2a10c17a
 ARG DELTA_SHA256_ARM64=372f3247b8a53201f254a914afebf168e56428d2bb4a2066c6cdf917c6a2ba21
 RUN set -eu; \
-    dnf install -y --disablerepo='rhel-*' --setopt=install_weak_deps=False python3.12 zsh git tig; \
+    dnf install -y https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm; \
+    dnf install -y --setopt=install_weak_deps=False python3.12 zsh git tig; \
     dnf clean all; rm -rf /var/cache/dnf /var/cache/yum
 
 RUN set -eu; \
@@ -73,17 +74,7 @@ RUN set -eu; \
     rm -rf "/tmp/delta-${DELTA_VERSION}-${delta_arch}-${delta_suffix}" /tmp/delta.tar.gz; \
     /usr/local/bin/delta --version
 
-RUN set -eu; \
-    cat > /etc/gitconfig <<'EOF'
-[core]
-	pager = delta
-[interactive]
-	diffFilter = delta --color-only
-[delta]
-	navigate = true
-	light = true
-EOF
-    chmod a+r /etc/gitconfig
+RUN printf '%s\n' '[core]' '	pager = delta' '[interactive]' '	diffFilter = delta --color-only' '[delta]' '	navigate = true' '	light = true' > /etc/gitconfig && chmod a+r /etc/gitconfig
 
 RUN set -eu; \
     python3.12 -m venv /usr/local/lib/pytest-venv; \

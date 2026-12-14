@@ -142,6 +142,12 @@ check("/usr/local/bin/gh --version" in CONTAINERFILE, "gh version must be verifi
 check("/usr/local/bin/glab --version" in CONTAINERFILE, "glab version must be verified in Containerfile")
 check("10001" in CONTAINERFILE, "image must declare uid 10001 for OpenShell")
 check("/bin/zsh" in CONTAINERFILE, "sandbox shell must be /bin/zsh")
+check("DELTA_VERSION" in CONTAINERFILE, "delta version must be pinned")
+check("DELTA_SHA256_AMD64" in CONTAINERFILE, "delta amd64 checksum missing")
+check("DELTA_SHA256_ARM64" in CONTAINERFILE, "delta arm64 checksum missing")
+check("/usr/local/bin/delta" in CONTAINERFILE, "delta must be installed under /usr/local/bin/delta")
+check("/etc/gitconfig" in CONTAINERFILE, "system gitconfig must configure delta pager")
+check("tig" in CONTAINERFILE, "image must install tig")
 
 if failures:
     for failure in failures:

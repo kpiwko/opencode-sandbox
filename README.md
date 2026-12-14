@@ -36,6 +36,8 @@ built natively.
 | `gh` | version + per-arch SHA-256 (`GH_VERSION` 2.107.0) | GitHub CLI under `/usr/local/bin/gh` |
 | `glab` | version + per-arch SHA-256 (`GLAB_VERSION` 1.138.0) | GitLab CLI under `/usr/local/bin/glab` |
 | `zsh` / `git` | distro package | From UBI9 public repos via `dnf install` |
+| tig | distro package | From UBI9 via dnf install |
+| delta | version + per-arch SHA-256 (DELTA_VERSION 0.23.0) | git-delta under /usr/local/bin/delta, git diff pager |
 | `openshell` UID 10001 | passwd entry | Ensures `id -un` resolves cleanly when OpenShell runs as UID 10001 |
 
 Two constraints shape the build:
@@ -62,6 +64,9 @@ them is a breaking change for that stage:
 | `/sandbox` | Home and workdir; the image declares `USER sandbox` (uid 998) |
 | `/usr/local/bin/gh` | GitHub CLI |
 | `/usr/local/bin/glab` | GitLab CLI |
+| `/usr/local/bin/delta` | git-delta diff pager (DELTA_VERSION 0.23.0) |
+| `/usr/local/bin/tig` | tig text-mode git UI (distro package) |
+| `/etc/gitconfig` | System gitconfig: `core.pager = delta`, `interactive.diffFilter = delta --color-only` |
 | No `ENTRYPOINT` | OpenShell passes the main process as arguments; an inherited entrypoint would turn `sleep infinity` into a script path |
 
 `/usr` is read-only in the sandbox policy; nothing here is written at runtime.
