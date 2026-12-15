@@ -149,6 +149,15 @@ check("/usr/local/bin/delta" in CONTAINERFILE, "delta must be installed under /u
 check("/etc/gitconfig" in CONTAINERFILE, "system gitconfig must configure delta pager")
 check("tig" in CONTAINERFILE, "image must install tig")
 
+check("JIRA_CLI_VERSION" in CONTAINERFILE, "jira-cli version must be pinned")
+check("JIRA_CLI_SHA256_AMD64" in CONTAINERFILE, "jira-cli amd64 checksum missing")
+check("JIRA_CLI_SHA256_ARM64" in CONTAINERFILE, "jira-cli arm64 checksum missing")
+check("/usr/local/bin/jira" in CONTAINERFILE, "jira must be installed under /usr/local/bin/jira")
+check("/usr/local/bin/jira version" in CONTAINERFILE, "jira version must be verified in Containerfile")
+
+jira_version = _arg("JIRA_CLI_VERSION")
+check(jira_version is not None, "Containerfile must declare JIRA_CLI_VERSION")
+
 if failures:
     for failure in failures:
         print(f"FAIL: {failure}", file=sys.stderr)

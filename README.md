@@ -38,6 +38,7 @@ built natively.
 | `zsh` / `git` | distro package | From UBI9 public repos via `dnf install` |
 | tig | distro package | From UBI9 via dnf install |
 | delta | version + per-arch SHA-256 (DELTA_VERSION 0.23.0) | git-delta under /usr/local/bin/delta, git diff pager |
+| `jira` | version + per-arch SHA-256 (`JIRA_CLI_VERSION` 1.7.0) | Jira CLI (`ankitpokhrel/jira-cli`) under `/usr/local/bin/jira` |
 | `openshell` UID 10001 | passwd entry | Ensures `id -un` resolves cleanly when OpenShell runs as UID 10001 |
 
 Two constraints shape the build:
@@ -65,6 +66,7 @@ them is a breaking change for that stage:
 | `/usr/local/bin/gh` | GitHub CLI |
 | `/usr/local/bin/glab` | GitLab CLI |
 | `/usr/local/bin/delta` | git-delta diff pager (DELTA_VERSION 0.23.0) |
+| `/usr/local/bin/jira` | Jira CLI (`ankitpokhrel/jira-cli` 1.7.0) |
 | `/usr/local/bin/tig` | tig text-mode git UI (distro package) |
 | `/etc/gitconfig` | System gitconfig: `core.pager = delta`, `interactive.diffFilter = delta --color-only` |
 | No `ENTRYPOINT` | OpenShell passes the main process as arguments; an inherited entrypoint would turn `sleep infinity` into a script path |
