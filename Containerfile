@@ -56,6 +56,10 @@ USER 0
 # UBI repos (ubi-9-baseos-rpms / ubi-9-appstream-rpms) are used, so the build
 # works without RHEL entitlements on unsubscribed runners.
 
+ARG JIRA_CLI_VERSION=1.7.0
+ARG JIRA_CLI_SHA256_AMD64=b5e0ba4804f3f11f92c483d9a6ea9ebccec1c735cd2e12b0440cab9d7afd626a
+ARG JIRA_CLI_SHA256_ARM64=80aa3cc02790892b29e1580a8e49eb49a6550815b362c5ef8c05aea1dee73a95
+
 ARG DELTA_VERSION=0.23.0
 ARG DELTA_SHA256_AMD64=1472cad04c27ef25e986a04bdec77f8eb0c2ba3b1a8c9c0a5ac5440e2a10c17a
 ARG DELTA_SHA256_ARM64=372f3247b8a53201f254a914afebf168e56428d2bb4a2066c6cdf917c6a2ba21
@@ -134,6 +138,16 @@ RUN set -eu; \
     chmod a+rX /usr/local/bin/glab; \
     rm -rf /tmp/bin /tmp/glab.tar.gz; rm -f /tmp/CHANGELOG.md /tmp/LICENSE /tmp/README.md; \
     /usr/local/bin/glab --version
+
+RUN set -eu; \
+    case "${TARGETARCH:-$(uname -m)}" in amd64|x86_64) jira_arch=x86_64; jira_sum="$JIRA_CLI_SHA256_AMD64" ;; arm64|aarch64) jira_arch=arm64; jira_sum="$JIRA_CLI_SHA256_ARM64" ;; *) echo "unsupported arch" >&2; exit 1 ;; esac; \
+    curl -fsSL "https://github.com/ankitpokhrel/jira-cli/releases/download/v${JIRA_CLI_VERSION}/jira_${JIRA_CLI_VERSION}_linux_${jira_arch}.tar.gz" -o /tmp/jira.tar.gz; \
+    echo "${jira_sum}  /tmp/jira.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/jira.tar.gz -C /tmp; \
+    install -m 0755 "/tmp/jira_${JIRA_CLI_VERSION}_linux_${jira_arch}/bin/jira" /usr/local/bin/jira; \
+    chmod a+rX /usr/local/bin/jira; \
+    rm -rf "/tmp/jira_${JIRA_CLI_VERSION}_linux_${jira_arch}" /tmp/jira.tar.gz; \
+    /usr/local/bin/jira version
 
 COPY --from=plugin /out/otel /usr/local/share/opencode/plugins/opencode-plugin-otel
 
