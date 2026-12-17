@@ -34,6 +34,8 @@ env:
   GH_VERSION: 2.107.0
   GLAB_VERSION: 1.138.0
   PYTEST_VERSION: 9.2.0
+  UV_VERSION: 0.13.17
+  JQ_VERSION: 1.8.2
 
 jobs:
   build:
@@ -107,6 +109,19 @@ jobs:
           podman run --rm "${image_ref}" pytest --version | grep -F "${PYTEST_VERSION}"
           printf 'def test_ok():\n    assert True\n' | podman run --rm -i "${image_ref}" sh -c 'cat > /tmp/test_smoke.py && pytest -q /tmp/test_smoke.py'
           printf 'def test_ok():\n    assert True\n' | podman run --rm --user 10001:10001 --network=none --read-only --tmpfs /tmp --tmpfs /sandbox -i "${image_ref}" sh -c 'cat > /tmp/test_smoke.py && pytest -q /tmp/test_smoke.py'
+
+           # Base dev tools as arbitrary uid offline
+           podman run --rm --user 10001:10001 --network=none --read-only --tmpfs /tmp --tmpfs /sandbox "${image_ref}" sh -eu -c '
+             test "$(command -v python3)" = "/usr/local/bin/python3"
+             python3 --version | grep -F "Python 3.12."
+             python3.11 --version | grep -F "Python 3.11."
+             make --version
+             node --version
+             npm --version
+             uv --version | grep -F "0.13.17"
+             uvx --version
+             jq --version | grep -F "jq-1.8.2"
+           '
 
       - name: Push per-architecture image to GHCR
         if: github.event_name != 'pull_request'

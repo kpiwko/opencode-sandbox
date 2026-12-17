@@ -44,6 +44,13 @@ ARG GH_SHA256_ARM64=2aa49071b5cc4665ae6f3af7d513f874fa9a648daf0aa4107f0630444ffb
 ARG GLAB_SHA256_AMD64=e05114f037d4d93a80003c410473c271421808c2939163d490fc30d4107d9971
 ARG GLAB_SHA256_ARM64=568c4b073c3d5c3740e03652e54fdd879424108571c5d4b91313ad1ca2143f93
 
+ARG UV_VERSION=0.13.17
+ARG UV_SHA256_AMD64=aed32e5d7f83da8d91dc5cd266791282eb2c4d0393ae825d26786d1cf72ac55c
+ARG UV_SHA256_ARM64=2eefc2d3869caf3d37b709ac7c06b5edf41fedae286a0c0d98f62ee20f8980b4
+ARG JQ_VERSION=1.8.2
+ARG JQ_SHA256_AMD64=b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f
+ARG JQ_SHA256_ARM64=8b85c817833814ddca00a144c33705546355afccf0cf39b188f3cdb48b852309
+
 # OpenCode comes from the release tarball rather than the upstream installer, so
 # we can pin a checksum per architecture and never execute a foreign-arch binary
 # during the build. The version check below runs unconditionally: CI builds each
@@ -65,8 +72,32 @@ ARG DELTA_SHA256_AMD64=1472cad04c27ef25e986a04bdec77f8eb0c2ba3b1a8c9c0a5ac5440e2
 ARG DELTA_SHA256_ARM64=372f3247b8a53201f254a914afebf168e56428d2bb4a2066c6cdf917c6a2ba21
 RUN set -eu; \
     dnf install -y https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm; \
-    dnf install -y --setopt=install_weak_deps=False python3.12 zsh git tig; \
+    dnf install -y --setopt=install_weak_deps=False python3.12 python3.11 make zsh git tig; \
     dnf clean all; rm -rf /var/cache/dnf /var/cache/yum
+
+RUN dnf module enable -y nodejs:22 && dnf install -y --setopt=install_weak_deps=0 nodejs npm && dnf clean all; rm -rf /var/cache/dnf /var/cache/yum
+
+RUN ln -sf /usr/bin/python3.12 /usr/local/bin/python3
+
+RUN set -eu; \
+    case "${TARGETARCH:-$(uname -m)}" in amd64|x86_64) uv_arch=x86_64; uv_sum="$UV_SHA256_AMD64" ;; arm64|aarch64) uv_arch=aarch64; uv_sum="$UV_SHA256_ARM64" ;; *) echo "unsupported arch" >&2; exit 1 ;; esac; \
+    curl -fsSL "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-${uv_arch}-unknown-linux-gnu.tar.gz" -o /tmp/uv.tar.gz; \
+    echo "${uv_sum}  /tmp/uv.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/uv.tar.gz -C /tmp; \
+    install -m 0755 /tmp/uv-${uv_arch}-unknown-linux-gnu/uv /usr/local/bin/uv; \
+    install -m 0755 /tmp/uv-${uv_arch}-unknown-linux-gnu/uvx /usr/local/bin/uvx; \
+    chmod a+rX /usr/local/bin/uv /usr/local/bin/uvx; \
+    rm -rf /tmp/uv-${uv_arch}-unknown-linux-gnu /tmp/uv.tar.gz; \
+    /usr/local/bin/uv --version; /usr/local/bin/uvx --version
+
+RUN set -eu; \
+    case "${TARGETARCH:-$(uname -m)}" in amd64|x86_64) jq_arch=amd64; jq_sum="$JQ_SHA256_AMD64" ;; arm64|aarch64) jq_arch=arm64; jq_sum="$JQ_SHA256_ARM64" ;; *) echo "unsupported arch" >&2; exit 1 ;; esac; \
+    curl -fsSL "https://github.com/jqlang/jq/releases/download/jq-${JQ_VERSION}/jq-linux-${jq_arch}" -o /tmp/jq; \
+    echo "${jq_sum}  /tmp/jq" | sha256sum -c -; \
+    install -m 0755 /tmp/jq /usr/local/bin/jq; \
+    chmod a+rX /usr/local/bin/jq; \
+    rm -f /tmp/jq; \
+    /usr/local/bin/jq --version | grep -F "jq-${JQ_VERSION}"
 
 RUN set -eu; \
     case "${TARGETARCH:-$(uname -m)}" in amd64|x86_64) delta_arch=x86_64; delta_suffix=unknown-linux-musl; delta_sum="$DELTA_SHA256_AMD64" ;; arm64|aarch64) delta_arch=aarch64; delta_suffix=unknown-linux-gnu; delta_sum="$DELTA_SHA256_ARM64" ;; *) echo "unsupported arch" >&2; exit 1 ;; esac; \
@@ -150,6 +181,19 @@ RUN set -eu; \
     /usr/local/bin/jira version
 
 COPY --from=plugin /out/otel /usr/local/share/opencode/plugins/opencode-plugin-otel
+
+RUN set -eu; \
+    test "$(command -v python3)" = "/usr/local/bin/python3"; \
+    /usr/local/bin/python3 --version | grep -F "Python 3.12."; \
+    /usr/bin/python3.12 --version | grep -F "Python 3.12."; \
+    /usr/bin/python3.11 --version | grep -F "Python 3.11."; \
+    /usr/bin/python3 --version | grep -F "Python 3.9."; \
+    make --version; \
+    node --version; npm --version; \
+    /usr/local/bin/uv --version | grep -F "${UV_VERSION}"; /usr/local/bin/uvx --version; \
+    /usr/local/bin/jq --version | grep -F "jq-${JQ_VERSION}"; \
+    /usr/local/lib/pytest-venv/bin/pytest --version; /usr/local/bin/pytest --version; \
+    /usr/local/bin/opencode --version; git --version; /usr/local/bin/gh --version; /usr/local/bin/glab --version; /usr/local/bin/jira version
 
 USER sandbox
 WORKDIR /sandbox
