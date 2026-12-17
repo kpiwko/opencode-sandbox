@@ -40,6 +40,11 @@ built natively.
 | delta | version + per-arch SHA-256 (DELTA_VERSION 0.23.0) | git-delta under /usr/local/bin/delta, git diff pager |
 | `jira` | version + per-arch SHA-256 (`JIRA_CLI_VERSION` 1.7.0) | Jira CLI (`ankitpokhrel/jira-cli`) under `/usr/local/bin/jira` |
 | `openshell` UID 10001 | passwd entry | Ensures `id -un` resolves cleanly when OpenShell runs as UID 10001 |
+| `make` | distro package | From UBI9 `python3.11` + `make` via `dnf install` |
+| `python3.11` / `python3` | distro + symlink | `python3.11` from UBI9; `/usr/local/bin/python3` → `/usr/bin/python3.12` (system `/usr/bin/python3` stays 3.9) |
+| `node` / `npm` | distro module | `nodejs:22` module from UBI9 AppStream |
+| `uv` / `uvx` | version + per-arch SHA-256 (`UV_VERSION` 0.13.17) | Astral `uv` under `/usr/local/bin/uv` + `uvx` |
+| `jq` | version + per-arch SHA-256 (`JQ_VERSION` 1.8.2) | `jqlang/jq` under `/usr/local/bin/jq` |
 
 Two constraints shape the build:
 
@@ -68,6 +73,12 @@ them is a breaking change for that stage:
 | `/usr/local/bin/delta` | git-delta diff pager (DELTA_VERSION 0.23.0) |
 | `/usr/local/bin/jira` | Jira CLI (`ankitpokhrel/jira-cli` 1.7.0) |
 | `/usr/local/bin/tig` | tig text-mode git UI (distro package) |
+| `/usr/local/bin/python3` | `python3` → `python3.12` symlink (UBI9 system `python3` 3.9 untouched) |
+| `/usr/bin/python3.11` | Python 3.11 |
+| `/usr/bin/make` | GNU make |
+| `/usr/bin/node` / `/usr/bin/npm` | Node.js 22 LTS + npm |
+| `/usr/local/bin/uv` / `/usr/local/bin/uvx` | Astral uv 0.13.17 |
+| `/usr/local/bin/jq` | jq 1.8.2 |
 | `/etc/gitconfig` | System gitconfig: `core.pager = delta`, `interactive.diffFilter = delta --color-only` |
 | No `ENTRYPOINT` | OpenShell passes the main process as arguments; an inherited entrypoint would turn `sleep infinity` into a script path |
 

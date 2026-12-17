@@ -155,8 +155,32 @@ check("JIRA_CLI_SHA256_ARM64" in CONTAINERFILE, "jira-cli arm64 checksum missing
 check("/usr/local/bin/jira" in CONTAINERFILE, "jira must be installed under /usr/local/bin/jira")
 check("/usr/local/bin/jira version" in CONTAINERFILE, "jira version must be verified in Containerfile")
 
+check("ARG UV_VERSION=" in CONTAINERFILE, "uv version must be pinned")
+check("ARG UV_SHA256_AMD64=" in CONTAINERFILE, "uv amd64 checksum missing")
+check("ARG UV_SHA256_ARM64=" in CONTAINERFILE, "uv arm64 checksum missing")
+check("/usr/local/bin/uv" in CONTAINERFILE, "uv must be installed under /usr/local/bin/uv")
+check("/usr/local/bin/uvx" in CONTAINERFILE, "uvx must be installed under /usr/local/bin/uvx")
+check("ARG JQ_VERSION=" in CONTAINERFILE, "jq version must be pinned")
+check("ARG JQ_SHA256_AMD64=" in CONTAINERFILE, "jq amd64 checksum missing")
+check("ARG JQ_SHA256_ARM64=" in CONTAINERFILE, "jq arm64 checksum missing")
+check("/usr/local/bin/jq" in CONTAINERFILE, "jq must be installed under /usr/local/bin/jq")
+check(" make" in CONTAINERFILE or " make;" in CONTAINERFILE, "image must install make")
+check("python3.11" in CONTAINERFILE, "image must install python3.11")
+check("ln -sf /usr/bin/python3.12 /usr/local/bin/python3" in CONTAINERFILE, "python3 symlink must point to python3.12")
+check("COPY --from=plugin /usr/bin/node" not in CONTAINERFILE, "must not partially copy node from plugin stage")
+check("node --version" in CONTAINERFILE, "build must verify node version")
+check("npm --version" in CONTAINERFILE, "build must verify npm version")
+check("/usr/local/bin/jq --version" in CONTAINERFILE, "jq version must be verified in Containerfile")
+
 jira_version = _arg("JIRA_CLI_VERSION")
 check(jira_version is not None, "Containerfile must declare JIRA_CLI_VERSION")
+
+uv_version = _arg("UV_VERSION")
+check(uv_version is not None, "Containerfile must declare UV_VERSION")
+check(uv_version == _workflow_env("UV_VERSION"), f"workflow UV_VERSION ({_workflow_env('UV_VERSION')}) must match image ({uv_version})")
+jq_version = _arg("JQ_VERSION")
+check(jq_version is not None, "Containerfile must declare JQ_VERSION")
+check(jq_version == _workflow_env("JQ_VERSION"), f"workflow JQ_VERSION ({_workflow_env('JQ_VERSION')}) must match image ({jq_version})")
 
 if failures:
     for failure in failures:
