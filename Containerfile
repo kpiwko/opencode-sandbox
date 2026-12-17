@@ -75,7 +75,7 @@ RUN set -eu; \
     dnf install -y --setopt=install_weak_deps=False python3.12 python3.11 make zsh git tig; \
     dnf clean all; rm -rf /var/cache/dnf /var/cache/yum
 
-RUN dnf module enable -y nodejs:22 && dnf install -y --setopt=install_weak_deps=0 nodejs npm && dnf clean all; rm -rf /var/cache/dnf /var/cache/yum
+RUN dnf module enable -y nodejs:24 && dnf install -y --setopt=install_weak_deps=0 nodejs npm && dnf clean all; rm -rf /var/cache/dnf /var/cache/yum
 
 RUN ln -sf /usr/bin/python3.12 /usr/local/bin/python3
 
@@ -189,7 +189,7 @@ RUN set -eu; \
     /usr/bin/python3.11 --version | grep -F "Python 3.11."; \
     /usr/bin/python3 --version | grep -F "Python 3.9."; \
     make --version; \
-    node --version; npm --version; \
+    node --version | grep -q '^v24\.'; npm --version; \
     /usr/local/bin/uv --version | grep -F "${UV_VERSION}"; /usr/local/bin/uvx --version; \
     /usr/local/bin/jq --version | grep -F "jq-${JQ_VERSION}"; \
     /usr/local/lib/pytest-venv/bin/pytest --version; /usr/local/bin/pytest --version; \
